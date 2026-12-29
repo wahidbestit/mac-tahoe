@@ -1,0 +1,17 @@
+oscdimg.exe - alat resmi Microsoft untuk membungkus folder menjadi ISO bootable
+================================================================================
+Builder mencari oscdimg.exe di (berurutan):
+  1. Folder tools\ ini  -> salin oscdimg.exe ke sini bila Anda sudah punya
+  2. Windows ADK (Deployment Tools) yang terpasang
+  3. PATH sistem
+
+Cara resmi & gratis mendapatkan oscdimg:
+  1. Buka halaman unduhan Windows ADK di situs Microsoft
+     (cari: "Download and install the Windows ADK" - learn.microsoft.com).
+  2. Jalankan installer ADK, centang HANYA "Deployment Tools"
+     (sekitar beberapa ratus MB, tidak perlu semuanya).
+  3. Jalankan lagi 1-Buat-ISO-Tahoe11-Lite.bat.
+
+Jangan mengunduh oscdimg.exe dari situs acak - pakai ADK resmi Microsoft saja.
+Tanpa oscdimg, builder tetap menyiapkan folder ISO jadi di work\iso yang bisa
+dibungkus manual nanti (perintahnya ditampilkan builder & ada di Panduan).

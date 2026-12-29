@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tahoe Player</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:linear-gradient(135deg,#12082e,#0b2a4a);color:#fff;min-height:100vh}
+header{padding:14px 20px;display:flex;justify-content:space-between;align-items:center}h1{font-size:22px;margin:0}
+.wrap{max-width:1150px;margin:0 auto;padding:0 16px 24px;display:grid;grid-template-columns:1fr 300px;gap:16px}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+.stage{position:relative;border-radius:24px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+video{width:100%;aspect-ratio:16/9;display:block;background:#000}
+#drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:rgba(10,20,50,.55);backdrop-filter:blur(6px);line-height:1.6}
+.panel{background:rgba(255,255,255,.12);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:14px}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+button,select{font:inherit;border:0;border-radius:999px;padding:10px 16px;cursor:pointer;background:rgba(255,255,255,.92);color:#123}
+#play{width:56px;height:56px;border-radius:50%;font-size:20px;padding:0}
+input[type=range]{accent-color:#38bdf8}#seek{flex:1;min-width:140px}
+#list{list-style:none;margin:10px 0;padding:0;max-height:52vh;overflow:auto}
+#list li{padding:10px 12px;border-radius:12px;cursor:pointer;word-break:break-all}
+#list li:hover{background:rgba(255,255,255,.15)}#list li.on{background:#38bdf8;color:#04263b;font-weight:700}
+small{opacity:.85;line-height:1.6;display:block;margin-top:10px}
+</style></head><body>
+<header><h1>▶ Tahoe Player</h1><span>Pemutar video • offline</span></header>
+<div class="wrap">
+<div>
+ <div class="stage"><video id="v" controls playsinline></video>
+ <div id="drop"><div><b style="font-size:22px">Tarik &amp; letakkan file video di sini</b><br>atau klik tombol “Buka Video” di bawah.<br>MP4 / WebM paling lancar; MKV/AVI tergantung codec Windows &amp; Edge.</div></div></div>
+ <div class="controls">
+  <button id="open">📂 Buka Video</button>
+  <button id="prev">⏮</button><button id="play">▶</button><button id="next">⏭</button>
+  <span id="time">0:00 / 0:00</span><input id="seek" type="range" min="0" max="1000" value="0">
+  <label>Suara <input id="vol" type="range" min="0" max="100" value="90" style="width:80px"></label>
+  <select id="speed"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option></select>
+  <button id="pip">PiP</button><button id="fs">Layar Penuh</button>
+ </div>
+ <small>Pintasan: Spasi = putar/jeda • ←/→ = mundur/maju 10 detik • ↑/↓ = suara • F = layar penuh • N/P = video berikut/sebelumnya</small>
+</div>
+<aside class="panel"><b>Daftar Putar</b><ul id="list"></ul><button id="clear">Kosongkan Daftar</button></aside>
+</div>
+<input id="file" type="file" accept="video/*,.mkv,.avi" multiple hidden>
+<script>
+const v=document.getElementById('v'),list=document.getElementById('list'),drop=document.getElementById('drop');
+let items=[],idx=-1;
+const fmt=s=>{if(!isFinite(s))return'0:00';s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function render(){list.innerHTML='';items.forEach((it,i)=>{const li=document.createElement('li');li.textContent=(i+1)+'. '+it.name;if(i===idx)li.className='on';li.onclick=()=>play(i);list.appendChild(li)})}
+function add(files){[...files].forEach(f=>items.push({name:f.name,url:URL.createObjectURL(f)}));render();if(idx<0&&items.length)play(0)}
+function play(i){if(i<0||i>=items.length)return;idx=i;v.src=items[i].url;drop.style.display='none';render();v.play().catch(()=>{})}
+document.getElementById('open').onclick=()=>document.getElementById('file').click();
+document.getElementById('file').onchange=e=>add(e.target.files);
+document.getElementById('clear').onclick=()=>{items.forEach(it=>URL.revokeObjectURL(it.url));items=[];idx=-1;v.removeAttribute('src');v.load();drop.style.display='grid';render()};
+['dragover','dragleave','drop'].forEach(ev=>addEventListener(ev,e=>{e.preventDefault();if(ev==='drop')add(e.dataTransfer.files)}));
+const playBtn=document.getElementById('play');
+function toggle(){if(!v.src){document.getElementById('file').click();return}v.paused?v.play():v.pause()}
+playBtn.onclick=toggle;v.onclick=toggle;
+v.onplay=()=>playBtn.textContent='⏸';v.onpause=()=>playBtn.textContent='▶';
+v.onended=()=>{if(idx+1<items.length)play(idx+1)};
+document.getElementById('next').onclick=()=>play(idx+1);
+document.getElementById('prev').onclick=()=>play(idx-1);
+const seek=document.getElementById('seek');
+v.ontimeupdate=()=>{document.getElementById('time').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);
+ if(v.duration)seek.value=Math.round(v.currentTime/v.duration*1000)};
+seek.oninput=()=>{if(v.duration)v.currentTime=seek.value/1000*v.duration};
+document.getElementById('vol').oninput=e=>v.volume=e.target.value/100;
+document.getElementById('speed').onchange=e=>v.playbackRate=+e.target.value;
+document.getElementById('fs').onclick=()=>v.requestFullscreen&&v.requestFullscreen();
+document.getElementById('pip').onclick=async()=>{try{document.pictureInPictureElement?await document.exitPictureInPicture():await v.requestPictureInPicture()}catch(e){alert('Mode PiP tidak tersedia untuk video ini.')}};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+ if(e.code==='Space'){e.preventDefault();toggle()}
+ else if(e.key==='ArrowRight')v.currentTime+=10;else if(e.key==='ArrowLeft')v.currentTime-=10;
+ else if(e.key==='ArrowUp'){e.preventDefault();v.volume=Math.min(1,v.volume+.1)}
+ else if(e.key==='ArrowDown'){e.preventDefault();v.volume=Math.max(0,v.volume-.1)}
+ else if(e.key.toLowerCase()==='f')document.getElementById('fs').click();
+ else if(e.key.toLowerCase()==='n')play(idx+1);else if(e.key.toLowerCase()==='p')play(idx-1);});
+</script></body></html>

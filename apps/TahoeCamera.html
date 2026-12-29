@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tahoe Kamera</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:linear-gradient(135deg,#0b1e4b,#134e5e);color:#fff;min-height:100vh}
+header{padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:22px;margin:0}.wrap{max-width:1100px;margin:0 auto;padding:0 16px 110px}
+.stage{position:relative;border-radius:24px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.45);aspect-ratio:16/9}
+video{width:100%;height:100%;object-fit:cover;display:block}
+#count{position:absolute;inset:0;display:none;place-items:center;font-size:120px;font-weight:800;text-shadow:0 4px 30px #000}
+#msg{position:absolute;inset:auto 16px 16px 16px;background:rgba(0,0,0,.65);backdrop-filter:blur(10px);padding:14px 16px;border-radius:16px;display:none;line-height:1.5}
+.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.16);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.35);padding:12px 16px;border-radius:999px;box-shadow:0 12px 40px rgba(0,0,0,.4);flex-wrap:wrap;justify-content:center;max-width:96vw}
+button,select{font:inherit;border:0;border-radius:999px;padding:11px 18px;cursor:pointer;background:rgba(255,255,255,.9);color:#123}
+button:hover{transform:translateY(-1px)}#shot{width:68px;height:68px;border-radius:50%;background:#fff;border:6px solid rgba(255,255,255,.45);font-size:24px;padding:0}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.filters button.active{background:#38bdf8;color:#04263b;font-weight:700}
+#thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}#thumbs img{width:150px;border-radius:14px;border:2px solid rgba(255,255,255,.4)}
+label{font-size:14px}
+</style></head><body>
+<header><h1>📷 Tahoe Kamera</h1><span>Photo Booth • offline</span></header>
+<div class="wrap">
+<div class="stage"><video id="v" autoplay playsinline muted></video><div id="count"></div><div id="msg"></div></div>
+<div class="filters" id="filters"></div>
+<div id="thumbs"></div>
+</div>
+<div class="bar">
+<select id="cam" title="Pilih kamera"></select>
+<button id="mirror">Cermin: Nyala</button>
+<button id="timer">Timer: Mati</button>
+<button id="shot" title="Ambil foto">●</button>
+<button id="start">Nyalakan Kamera</button>
+</div>
+<canvas id="c" hidden></canvas>
+<script>
+const v=document.getElementById('v'),msg=document.getElementById('msg'),camSel=document.getElementById('cam');
+let stream=null,mirrored=true,timerSec=0,filter='none';
+const FILTERS=[['Normal','none'],['Vivid','saturate(1.6) contrast(1.12)'],['Mono','grayscale(1) contrast(1.1)'],['Hangat','sepia(.45) saturate(1.3)'],['Sejuk','hue-rotate(18deg) saturate(1.25)'],['Lembut','brightness(1.08) contrast(.92) saturate(1.15)'],['Vignette','contrast(1.15) brightness(.96)']];
+const fbox=document.getElementById('filters');
+FILTERS.forEach(([n,f],i)=>{const b=document.createElement('button');b.textContent=n;if(i===0)b.classList.add('active');
+ b.onclick=()=>{filter=f;v.style.filter=f;[...fbox.children].forEach(x=>x.classList.remove('active'));b.classList.add('active')};fbox.appendChild(b)});
+function show(t){msg.textContent=t;msg.style.display=t?'block':'none'}
+async function listCams(){try{const ds=await navigator.mediaDevices.enumerateDevices();
+ camSel.innerHTML='';ds.filter(d=>d.kind==='videoinput').forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||('Kamera '+(i+1));camSel.appendChild(o)});}catch(e){}}
+async function start(){
+ show('');
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){show('Browser ini tidak mendukung akses kamera. Buka file ini dengan Microsoft Edge atau Chrome terbaru.');return}
+ try{
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  const id=camSel.value;
+  stream=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id},width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1920},height:{ideal:1080}},audio:false});
+  v.srcObject=stream;applyMirror();await listCams();
+  if(id)camSel.value=id;
+ }catch(e){
+  show('Kamera tidak bisa dinyalakan ('+e.name+'). Izinkan akses kamera saat browser bertanya, pastikan kamera tidak dipakai aplikasi lain, dan cek Pengaturan Windows > Privasi & keamanan > Kamera. Jika membuka dari file, izinkan kamera untuk Edge/Chrome.');
+ }
+}
+function applyMirror(){v.style.transform=mirrored?'scaleX(-1)':'none'}
+document.getElementById('start').onclick=start;
+camSel.onchange=start;
+document.getElementById('mirror').onclick=e=>{mirrored=!mirrored;applyMirror();e.target.textContent='Cermin: '+(mirrored?'Nyala':'Mati')};
+document.getElementById('timer').onclick=e=>{timerSec=timerSec===0?3:(timerSec===3?5:0);e.target.textContent='Timer: '+(timerSec?timerSec+' detik':'Mati')};
+function snap(){
+ if(!stream){show('Nyalakan kamera dulu dengan tombol "Nyalakan Kamera".');return}
+ const c=document.getElementById('c');c.width=v.videoWidth||1280;c.height=v.videoHeight||720;
+ const x=c.getContext('2d');x.filter=filter;
+ if(mirrored){x.translate(c.width,0);x.scale(-1,1)}
+ x.drawImage(v,0,0,c.width,c.height);x.setTransform(1,0,0,1,0,0);
+ if(filter.includes('brightness(.96)')){const g=x.createRadialGradient(c.width/2,c.height/2,c.width*.35,c.width/2,c.height/2,c.width*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=g;x.fillRect(0,0,c.width,c.height)}
+ c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download='TahoeKamera-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';a.click();
+  const img=document.createElement('img');img.src=a.href;document.getElementById('thumbs').prepend(img);},'image/png');
+}
+document.getElementById('shot').onclick=async()=>{
+ if(timerSec&&stream){const el=document.getElementById('count');el.style.display='grid';
+  for(let i=timerSec;i>0;i--){el.textContent=i;await new Promise(r=>setTimeout(r,1000))}
+  el.style.display='none';}
+ snap();
+};
+start();
+</script></body></html>

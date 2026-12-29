@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tahoe11 Lite - jawaban otomatis aman: bahasa Indonesia, zona waktu SE Asia,
+     lewati layar privasi/OOBE yang aman dilewati. TIDAK ada product key, TIDAK ada
+     kata sandi bawaan, TIDAK ada bypass aktivasi/TPM. Akun pengguna dibuat sendiri
+     oleh pemilik PC saat OOBE (akun lokal/Microsoft pilihan Anda). -->
+<unattend xmlns="urn:schemas-microsoft-com:unattend">
+  <settings pass="windowsPE">
+    <component name="Microsoft-Windows-International-Core-WinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <SetupUILanguage><UILanguage>id-ID</UILanguage></SetupUILanguage>
+      <InputLocale>id-ID</InputLocale>
+      <SystemLocale>id-ID</SystemLocale>
+      <UILanguage>id-ID</UILanguage>
+      <UserLocale>id-ID</UserLocale>
+    </component>
+    <component name="Microsoft-Windows-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <UserData>
+        <AcceptEula>true</AcceptEula>
+        <FullName>Pengguna Tahoe11</FullName>
+        <Organization>Tahoe11 Lite</Organization>
+      </UserData>
+    </component>
+  </settings>
+  <settings pass="specialize">
+    <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <ComputerName>TAHOE11-PC</ComputerName>
+      <TimeZone>SE Asia Standard Time</TimeZone>
+      <OEMInformation>
+        <Manufacturer>Tahoe11 Lite</Manufacturer>
+        <Model>Tahoe11 Lite (Windows 11 ramping, tampilan kaca)</Model>
+        <SupportHours>Lihat Panduan Tahoe11 Lite</SupportHours>
+      </OEMInformation>
+    </component>
+    <component name="Microsoft-Windows-Deployment" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <RunSynchronous>
+        <RunSynchronousCommand wcm:action="add" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+          <Order>1</Order>
+          <Path>reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP" /v LockScreenImagePath /t REG_SZ /d "C:\Tahoe11\assets\wallpapers\Tahoe11-LayarKunci.jpg" /f</Path>
+          <Description>Layar kunci Tahoe11</Description>
+        </RunSynchronousCommand>
+      </RunSynchronous>
+    </component>
+  </settings>
+  <settings pass="oobeSystem">
+    <component name="Microsoft-Windows-International-Core" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <InputLocale>id-ID</InputLocale>
+      <SystemLocale>id-ID</SystemLocale>
+      <UILanguage>id-ID</UILanguage>
+      <UserLocale>id-ID</UserLocale>
+    </component>
+    <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <TimeZone>SE Asia Standard Time</TimeZone>
+      <OOBE>
+        <HideEULAPage>true</HideEULAPage>
+        <HideLocalAccountScreen>false</HideLocalAccountScreen>
+        <HideOEMRegistrationScreen>true</HideOEMRegistrationScreen>
+        <HideOnlineAccountScreens>false</HideOnlineAccountScreens>
+        <HideWirelessSetupInOOBE>false</HideWirelessSetupInOOBE>
+        <ProtectYourPC>3</ProtectYourPC>
+      </OOBE>
+      <FirstLogonCommands>
+        <SynchronousCommand wcm:action="add" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+          <Order>1</Order>
+          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\Tahoe11\scripts\Apply-Theme.ps1" -BaseDir "C:\Tahoe11" -Mode __TAHOE_MODE__ -Silent</CommandLine>
+          <Description>Terapkan tema Tahoe11 (wallpaper, suara, dock, kamera, player)</Description>
+        </SynchronousCommand>
+      </FirstLogonCommands>
+    </component>
+  </settings>
+</unattend>
